@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>大智VsYH</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: none;
+        }
+
+        body {
+            overflow: hidden;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+
+        #gameContainer {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 开始界面 */
+        #startScreen {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            z-index: 100;
+        }
+
+        #gameTitle {
+            font-size: 3rem;
+            color: #ff6b6b;
+            text-shadow: 3px 3px 0 #feca57, 6px 6px 0 #48dbfb;
+            margin-bottom: 80px;
+            font-weight: bold;
+        }
+
+        .menu-btn {
+            width: 200px;
+            padding: 15px 30px;
+            margin: 10px;
+            font-size: 1.3rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        #startBtn {
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            color: white;
+            box-shadow: 0 5px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        #aboutBtn {
+            background: linear-gradient(45deg, #48dbfb, #0abde3);
+            color: white;
+            box-shadow: 0 5px 20px rgba(72, 219, 251, 0.4);
+        }
+
+        .menu-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* 关于弹窗 */
+        #aboutModal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            z-index: 150;
+            display: none;
+            max-width: 80%;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        #aboutModal h2 {
+            color: #ff6b6b;
+            margin-bottom: 15px;
+        }
+
+        #aboutModal p {
+            color: #333;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+
+        #closeModal {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 140;
+            display: none;
+        }
+
+        /* 游戏场景 */
+        #gameScreen {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            display: none;
+        }
+
+        #sky {
+            width: 100%;
+            height: 70%;
+            background: linear-gradient(180deg, #74b9ff 0%, #0984e3 100%);
+            position: absolute;
+            top: 0;
+        }
+
+        #ground {
+            width: 100%;
+            height: 30%;
+            background: linear-gradient(180deg, #834c32 0%, #6d3d28 100%);
+            position: absolute;
+            bottom: 0;
+        }
+
+        /* 角色 */
+        .character {
+            position: absolute;
+            bottom: 30%;
+            width: 80px;
+            height: 120px;
+            transition: transform 0.1s;
+        }
+
+        .character img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        #player {
+            left: 50px;
+        }
+
+        #enemy {
+            right: 50px;
+            transform: scaleX(-1);
+        }
+
+        /* 血条 */
+        .health-bar-container {
+            position: absolute;
+            top: 20px;
+            width: 40%;
+            height: 25px;
+            background: #333;
+            border-radius: 15px;
+            overflow: hidden;
+            border: 3px solid white;
+        }
+
+        #playerHealthContainer {
+            left: 20px;
+        }
+
+        #enemyHealthContainer {
+            right: 20px;
+        }
+
+        .health-bar {
+            height: 100%;
+            transition: width 0.3s;
+        }
+
+        #playerHealth {
+            background: linear-gradient(90deg, #00b894, #55efc4);
+            width: 100%;
+        }
+
+        #enemyHealth {
+            background: linear-gradient(90deg, #d63031, #ff7675);
+            width: 100%;
+        }
+
+        .health-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: bold;
+            font-size: 0.9rem;
+            text-shadow: 1px 1px 2px black;
+        }
+
+        /* 摇杆 */
+        #joystickContainer {
+            position: absolute;
+            bottom: 50px;
+            left: 50px;
+            width: 120px;
+            height: 120px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border: 4px solid rgba(255,255,255,0.5);
+        }
+
+        #joystick {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+            background: rgba(255,255,255,0.8);
+            border-radius: 50%;
+        }
+
+        /* 攻击按钮 */
+        #attackBtn {
+            position: absolute;
+            bottom: 60px;
+            right: 50px;
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, #ff6b6b, #d63031);
+            border-radius: 50%;
+            border: 5px solid white;
+            color: white;
+            font-size: 1.3rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 20px rgba(214, 48, 49, 0.5);
+        }
+
+        #attackBtn:active {
+            transform: scale(0.95);
+        }
+
+        /* 游戏结束界面 */
+        #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+
+        #resultText {
+            font-size: 3rem;
+            color: white;
+            margin-bottom: 50px;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.5);
+        }
+
+        #restartBtn {
+            background: linear-gradient(45deg, #00b894, #55efc4);
+            color: white;
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* 攻击效果 */
+        .attack-effect {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, rgba(255,230,109,0.8), transparent);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: attackPulse 0.3s ease-out;
+        }
+
+        @keyframes attackPulse {
+            0% {
+                transform: scale(0.5);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+<div id="gameContainer">
+    <!-- 开始界面 -->
+    <div id="startScreen">
+        <h1 id="gameTitle">大智VsYH</h1>
+        <button class="menu-btn" id="startBtn">开始游戏</button>
+        <button class="menu-btn" id="aboutBtn">关于</button>
+    </div>
+
+    <!-- 关于弹窗 -->
+    <div id="overlay"></div>
+    <div id="aboutModal">
+        <h2>游戏介绍</h2>
+        <p>应大智要求做的game<br />目前内容很少，以后会慢慢添加<br/>版本0.6</p>
+        <button id="closeModal">知道了</button>
+    </div>
+
+    <!-- 游戏界面 -->
+    <div id="gameScreen">
+        <div id="sky"></div>
+        <div id="ground"></div>
+
+        <!-- 血条 -->
+        <div id="playerHealthContainer" class="health-bar-container">
+            <div id="playerHealth" class="health-bar"></div>
+            <span class="health-text" id="playerHealthText">100/100</span>
+        </div>
+        <div id="enemyHealthContainer" class="health-bar-container">
+            <div id="enemyHealth" class="health-bar"></div>
+            <span class="health-text" id="enemyHealthText">100/100</span>
+        </div>
+
+        <!-- 角色 -->
+        <div id="player" class="character">
+            <img id="playerImg" src="" alt="主角">
+        </div>
+        <div id="enemy" class="character">
+            <img id="enemyImg" src="" alt="敌人">
+        </div>
+
+        <!-- 摇杆 -->
+        <div id="joystickContainer">
+            <div id="joystick"></div>
+        </div>
+
+        <!-- 攻击按钮 -->
+        <div id="attackBtn">攻击</div>
+    </div>
+
+    <!-- 游戏结束界面 -->
+    <div id="gameOverScreen">
+        <h1 id="resultText"></h1>
+        <button id="restartBtn" class="menu-btn">再来一局</button>
+    </div>
+</div>
+
+<script>
+    // 图片地址常量
+    const PLAYER_IMG = 'https://cloudflareimg.cdn.sn/i/69ce2f4a4808f_1775120202.png';
+    const ENEMY_IMG = 'https://cloudflareimg.cdn.sn/i/69ce2f4680601_1775120198.png';
+
+    // 游戏状态
+    const game = {
+        isRunning: false,
+        playerHealth: 100,
+        enemyHealth: 100,
+        maxHealth: 100
+    };
+
+    // 角色状态
+    const player = {
+        element: null,
+        x: 50,
+        speed: 5,
+        isAttacking: false,
+        attackCooldown: 0
+    };
+
+    const enemy = {
+        element: null,
+        x: 0,
+        speed: 2,
+        isAttacking: false,
+        attackCooldown: 0,
+        state: 'approach', // approach, attack, retreat
+        stateTimer: 0
+    };
+
+    // 摇杆状态
+    const joystick = {
+        container: null,
+        stick: null,
+        isActive: false,
+        startX: 0,
+        startY: 0,
+        currentX: 0,
+        currentY: 0,
+        direction: 0 // -1 左, 0 停止, 1 右
+    };
+
+    // DOM 元素
+    const elements = {
+        startScreen: document.getElementById('startScreen'),
+        gameScreen: document.getElementById('gameScreen'),
+        gameOverScreen: document.getElementById('gameOverScreen'),
+        startBtn: document.getElementById('startBtn'),
+        aboutBtn: document.getElementById('aboutBtn'),
+        aboutModal: document.getElementById('aboutModal'),
+        overlay: document.getElementById('overlay'),
+        closeModal: document.getElementById('closeModal'),
+        playerHealth: document.getElementById('playerHealth'),
+        enemyHealth: document.getElementById('enemyHealth'),
+        playerHealthText: document.getElementById('playerHealthText'),
+        enemyHealthText: document.getElementById('enemyHealthText'),
+        playerImg: document.getElementById('playerImg'),
+        enemyImg: document.getElementById('enemyImg'),
+        attackBtn: document.getElementById('attackBtn'),
+        resultText: document.getElementById('resultText'),
+        restartBtn: document.getElementById('restartBtn'),
+        gameContainer: document.getElementById('gameContainer')
+    };
+
+    // 初始化
+    function init() {
+        // 设置图片
+        elements.playerImg.src = PLAYER_IMG;
+        elements.enemyImg.src = ENEMY_IMG;
+
+        // 获取角色元素
+        player.element = document.getElementById('player');
+        enemy.element = document.getElementById('enemy');
+
+        // 初始化敌人位置
+        enemy.x = window.innerWidth - 130;
+
+        // 摇杆元素
+        joystick.container = document.getElementById('joystickContainer');
+        joystick.stick = document.getElementById('joystick');
+
+        // 事件监听
+        elements.startBtn.addEventListener('click', startGame);
+        elements.aboutBtn.addEventListener('click', showAbout);
+        elements.closeModal.addEventListener('click', hideAbout);
+        elements.overlay.addEventListener('click', hideAbout);
+        elements.restartBtn.addEventListener('click', restartGame);
+
+        // 摇杆事件
+        joystick.container.addEventListener('touchstart', handleJoystickStart, { passive: false });
+        joystick.container.addEventListener('mousedown', handleJoystickStart);
+        document.addEventListener('touchmove', handleJoystickMove, { passive: false });
+        document.addEventListener('mousemove', handleJoystickMove);
+        document.addEventListener('touchend', handleJoystickEnd);
+        document.addEventListener('mouseup', handleJoystickEnd);
+
+        // 攻击按钮
+        elements.attackBtn.addEventListener('touchstart', playerAttack, { passive: false });
+        elements.attackBtn.addEventListener('mousedown', playerAttack);
+    }
+
+    // 显示关于
+    function showAbout() {
+        elements.aboutModal.style.display = 'block';
+        elements.overlay.style.display = 'block';
+    }
+
+    // 隐藏关于
+    function hideAbout() {
+        elements.aboutModal.style.display = 'none';
+        elements.overlay.style.display = 'none';
+    }
+
+    // 开始游戏
+    function startGame() {
+        elements.startScreen.style.display = 'none';
+        elements.gameScreen.style.display = 'block';
+        game.isRunning = true;
+        game.playerHealth = game.maxHealth;
+        game.enemyHealth = game.maxHealth;
+        updateHealthBars();
+        requestAnimationFrame(gameLoop);
+    }
+
+    // 重新开始
+    function restartGame() {
+        elements.gameOverScreen.style.display = 'none';
+        player.x = 50;
+        enemy.x = window.innerWidth - 130;
+        player.element.style.left = player.x + 'px';
+        enemy.element.style.right = (window.innerWidth - enemy.x - 80) + 'px';
+        startGame();
+    }
+
+    // 摇杆开始
+    function handleJoystickStart(e) {
+        e.preventDefault();
+        joystick.isActive = true;
+        const rect = joystick.container.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        joystick.startX = rect.left + rect.width / 2;
+        joystick.startY = rect.top + rect.height / 2;
+    }
+
+    // 摇杆移动
+    function handleJoystickMove(e) {
+        if (!joystick.isActive) return;
+        e.preventDefault();
+
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+        let deltaX = clientX - joystick.startX;
+        let deltaY = clientY - joystick.startY;
+
+        const maxDistance = 35;
+        const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+
+        if (distance > maxDistance) {
+            deltaX = (deltaX / distance) * maxDistance;
+            deltaY = (deltaY / distance) * maxDistance;
+        }
+
+        joystick.stick.style.transform = `translate(calc(-50% + ${deltaX}px), calc(-50% + ${deltaY}px))`;
+
+        // 设置方向
+        if (Math.abs(deltaX) > 10) {
+            joystick.direction = deltaX > 0 ? 1 : -1;
+        } else {
+            joystick.direction = 0;
+        }
+    }
+
+    // 摇杆结束
+    function handleJoystickEnd() {
+        joystick.isActive = false;
+        joystick.stick.style.transform = 'translate(-50%, -50%)';
+        joystick.direction = 0;
+    }
+
+    // 玩家攻击
+    function playerAttack(e) {
+        e.preventDefault();
+        if (!game.isRunning || player.isAttacking || player.attackCooldown > 0) return;
+
+        player.isAttacking = true;
+        player.attackCooldown = 30;
+
+        // 攻击动画
+        player.element.style.transform = 'scaleX(1.2)';
+        setTimeout(() => {
+            player.element.style.transform = 'scaleX(1)';
+            player.isAttacking = false;
+        }, 200);
+
+        // 创建攻击效果
+        createAttackEffect(player.x + 60, window.innerHeight * 0.4);
+
+        // 检查是否击中敌人
+        const distance = Math.abs((player.x + 80) - enemy.x);
+        if (distance < 100) {
+            game.enemyHealth -= 15;
+            if (game.enemyHealth < 0) game.enemyHealth = 0;
+            updateHealthBars();
+            checkGameOver();
+        }
+    }
+
+    // 创建攻击效果
+    function createAttackEffect(x, y) {
+        const effect = document.createElement('div');
+        effect.className = 'attack-effect';
+        effect.style.left = x + 'px';
+        effect.style.top = y + 'px';
+        elements.gameContainer.appendChild(effect);
+
+        setTimeout(() => {
+            effect.remove();
+        }, 300);
+    }
+
+    // 更新血条
+    function updateHealthBars() {
+        const playerPercent = (game.playerHealth / game.maxHealth) * 100;
+        const enemyPercent = (game.enemyHealth / game.maxHealth) * 100;
+
+        elements.playerHealth.style.width = playerPercent + '%';
+        elements.enemyHealth.style.width = enemyPercent + '%';
+
+        elements.playerHealthText.textContent = `${Math.ceil(game.playerHealth)}/${game.maxHealth}`;
+        elements.enemyHealthText.textContent = `${Math.ceil(game.enemyHealth)}/${game.maxHealth}`;
+    }
+
+    // 检查游戏结束
+    function checkGameOver() {
+        if (game.enemyHealth <= 0) {
+            endGame(true);
+        } else if (game.playerHealth <= 0) {
+            endGame(false);
+        }
+    }
+
+    // 结束游戏
+    function endGame(playerWins) {
+        game.isRunning = false;
+        elements.resultText.textContent = playerWins ? '🎉 你赢了！' : '💀 你输了...';
+        elements.resultText.style.color = playerWins ? '#55efc4' : '#ff7675';
+        elements.gameOverScreen.style.display = 'flex';
+    }
+
+    // 游戏主循环
+    function gameLoop() {
+        if (!game.isRunning) return;
+
+        // 更新玩家位置
+        if (joystick.direction !== 0) {
+            player.x += joystick.direction * player.speed;
+
+            // 边界检测
+            if (player.x < 20) player.x = 20;
+            if (player.x > window.innerWidth - 100) player.x = window.innerWidth - 100;
+
+            player.element.style.left = player.x + 'px';
+        }
+
+        // 更新攻击冷却
+        if (player.attackCooldown > 0) player.attackCooldown--;
+        if (enemy.attackCooldown > 0) enemy.attackCooldown--;
+
+        // 敌人AI
+        updateEnemyAI();
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    // 敌人AI
+    function updateEnemyAI() {
+        const distance = enemy.x - (player.x + 80);
+
+        enemy.stateTimer++;
+
+        switch (enemy.state) {
+            case 'approach':
+                // 接近玩家
+                if (distance > 80) {
+                    enemy.x -= enemy.speed;
+                } else if (distance < 60) {
+                    enemy.x += enemy.speed;
+                } else {
+                    // 距离合适，准备攻击
+                    if (enemy.stateTimer > 60) {
+                        enemy.state = 'attack';
+                        enemy.stateTimer = 0;
+                    }
+                }
+                break;
+
+            case 'attack':
+                // 发动攻击
+                if (enemy.attackCooldown <= 0) {
+                    enemyAttack();
+                }
+                if (enemy.stateTimer > 30) {
+                    enemy.state = 'retreat';
+                    enemy.stateTimer = 0;
+                }
+                break;
+
+            case 'retreat':
+                // 后退一点
+                if (distance < 120) {
+                    enemy.x += enemy.speed * 0.8;
+                }
+                if (enemy.stateTimer > 45) {
+                    enemy.state = 'approach';
+                    enemy.stateTimer = 0;
+                }
+                break;
+        }
+
+        // 边界检测
+        if (enemy.x < 100) enemy.x = 100;
+        if (enemy.x > window.innerWidth - 100) enemy.x = window.innerWidth - 100;
+
+        // 更新敌人位置
+        enemy.element.style.right = (window.innerWidth - enemy.x - 80) + 'px';
+    }
+
+    // 敌人攻击
+    function enemyAttack() {
+        enemy.isAttacking = true;
+        enemy.attackCooldown = 45;
+
+        // 攻击动画
+        enemy.element.style.transform = 'scaleX(-1.2)';
+        setTimeout(() => {
+            enemy.element.style.transform = 'scaleX(-1)';
+            enemy.isAttacking = false;
+        }, 200);
+
+        // 创建攻击效果
+        createAttackEffect(enemy.x - 40, window.innerHeight * 0.4);
+
+        // 检查是否击中玩家
+        const distance = Math.abs(enemy.x - (player.x + 80));
+        if (distance < 100) {
+            game.playerHealth -= 12;
+            if (game.playerHealth < 0) game.playerHealth = 0;
+            updateHealthBars();
+            checkGameOver();
+        }
+    }
+
+    // 启动游戏
+    init();
+</script>
+</body>
+</html>
